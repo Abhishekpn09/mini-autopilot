@@ -1,0 +1,167 @@
+{
+ "model": {
+  "iou": {
+   "road": 0.8961,
+   "lane line": 0.4225,
+   "background": 0.97,
+   "car": 0.8118,
+   "my car": 0.9743
+  },
+  "mean_iou": 0.8149,
+  "accuracy": 0.9723,
+  "found": {
+   "road": 0.9389,
+   "lane line": 0.63,
+   "background": 0.9895,
+   "car": 0.8956,
+   "my car": 0.981
+  },
+  "correct_when_marked": {
+   "road": 0.9516,
+   "lane line": 0.5619,
+   "background": 0.9801,
+   "car": 0.8967,
+   "my car": 0.9931
+  }
+ },
+ "lazy": {
+  "iou": {
+   "road": 0.6385,
+   "lane line": 0.0,
+   "background": 0.8721,
+   "car": 0.0,
+   "my car": 0.8572
+  },
+  "mean_iou": 0.4735,
+  "accuracy": 0.8799,
+  "found": {
+   "road": 0.8349,
+   "lane line": 0.0,
+   "background": 0.9479,
+   "car": 0.0,
+   "my car": 0.9109
+  },
+  "correct_when_marked": {
+   "road": 0.7308,
+   "lane line": 0.0,
+   "background": 0.9159,
+   "car": 0.0,
+   "my car": 0.9356
+  }
+ },
+ "day": {
+  "iou": {
+   "road": 0.9028,
+   "lane line": 0.416,
+   "background": 0.9734,
+   "car": 0.837,
+   "my car": 0.9764
+  },
+  "mean_iou": 0.8211,
+  "accuracy": 0.9743,
+  "found": {
+   "road": 0.943,
+   "lane line": 0.6163,
+   "background": 0.9906,
+   "car": 0.9197,
+   "my car": 0.9819
+  },
+  "correct_when_marked": {
+   "road": 0.9549,
+   "lane line": 0.5614,
+   "background": 0.9825,
+   "car": 0.9029,
+   "my car": 0.9943
+  },
+  "pictures": 595
+ },
+ "dim": {
+  "iou": {
+   "road": 0.8846,
+   "lane line": 0.4176,
+   "background": 0.9658,
+   "car": 0.7764,
+   "my car": 0.9741
+  },
+  "mean_iou": 0.8037,
+  "accuracy": 0.9701,
+  "found": {
+   "road": 0.9295,
+   "lane line": 0.632,
+   "background": 0.9886,
+   "car": 0.8569,
+   "my car": 0.9826
+  },
+  "correct_when_marked": {
+   "road": 0.9482,
+   "lane line": 0.5518,
+   "background": 0.9767,
+   "car": 0.8921,
+   "my car": 0.9912
+  },
+  "pictures": 227
+ },
+ "night": {
+  "iou": {
+   "road": 0.8865,
+   "lane line": 0.4489,
+   "background": 0.9631,
+   "car": 0.6999,
+   "my car": 0.9668
+  },
+  "mean_iou": 0.793,
+  "accuracy": 0.9682,
+  "found": {
+   "road": 0.9362,
+   "lane line": 0.6721,
+   "background": 0.9865,
+   "car": 0.7958,
+   "my car": 0.9751
+  },
+  "correct_when_marked": {
+   "road": 0.9434,
+   "lane line": 0.5747,
+   "background": 0.976,
+   "car": 0.853,
+   "my car": 0.9914
+  },
+  "pictures": 155
+ },
+ "confusion": [
+  [
+   180271973,
+   2747023,
+   6358999,
+   1631216,
+   986980
+  ],
+  [
+   2036373,
+   3761306,
+   148463,
+   16629,
+   7169
+  ],
+  [
+   3093937,
+   57870,
+   507131522,
+   1597140,
+   637558
+  ],
+  [
+   326741,
+   864,
+   3009503,
+   29264037,
+   74760
+  ],
+  [
+   3718383,
+   126962,
+   803768,
+   125366,
+   246002730
+  ]
+ ]
+}

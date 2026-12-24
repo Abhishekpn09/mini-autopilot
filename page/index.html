@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mini Autopilot</title>
+<meta name="claude:search" content="A road-scene segmentation demo: drag a line across a real dashcam drive to see how a neural network paints road, lane lines and cars. Choose sample street pictures or your own photo and the model paints it inside the browser. Below are the scores per class, day against night, speed and limits. White page with highway-sign lettering and big blue, yellow and red fields. Also: semantic segmentation, comma10k, self-driving perception.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#15181c;--soft:#555d66;--road:#1f5fe8;--lane:#ffd600;--car:#e23a14;--rule:#15181c22}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 Overpass,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2{font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}h1{font-size:clamp(34px,5vw,60px)}h2{font-size:clamp(28px,3.4vw,42px)}p{margin:0;max-width:62ch}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,3.4vw)}
+button,.pick{font:600 17px/1.2 Overpass,Arial,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:8px;min-height:46px;padding:10px 16px 8px;cursor:pointer;display:inline-block}
+:focus-visible,.pick:focus-within{outline:3px solid var(--car);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#top{background:var(--road);color:#fff;padding-block:26px 34px}#top .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);gap:26px clamp(24px,4vw,60px);align-items:center}
+#top p{margin-top:16px;font-size:18px}.key{display:grid;gap:10px;margin-top:24px;font-weight:600}.key span{display:flex;gap:12px;align-items:center}.key i{width:34px;height:20px;background:var(--c);border:2px solid #fff}
+#view{position:relative;touch-action:pan-y;cursor:ew-resize;background:#0c0e10}#view canvas{display:block;width:100%;aspect-ratio:1164/760}
+#cut{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:12px}#hint{font-weight:600}
+@media(max-width:860px){#top .wrap{grid-template-columns:minmax(0,1fr)}#top .wrap>div:last-child{order:-1}}
+</style>
+<header id="top"><div class="wrap">
+  <div><h1>What does a self-driving car see?</h1><p>I trained a neural network to give every pixel a meaning. This is a real drive in California that it had never seen.</p>
+  <div class="key"><span><i style="--c:#266eff"></i>Road</span><span><i style="--c:var(--lane)"></i>Lane line</span><span><i style="--c:#ff4828"></i>Cars and people</span></div></div>
+  <div><div id="view"><canvas id="film" width="1164" height="760"></canvas><input id="cut" type="range" min="0" max="100" value="45" aria-label="Move the line between the camera picture and the painted picture"></div>
+  <div class="bar"><button id="play">Pause</button><span>Drag the line across the picture</span><span id="hint"></span></div></div>
+</div></header>
+
+<style>
+.band{padding-block:clamp(42px,5.5vw,78px)}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:28px clamp(28px,5vw,76px);align-items:start}.two p{margin-top:14px}
+#try{background:var(--lane)}#try .out{position:relative;background:#15181c;aspect-ratio:1164/874}#out{display:block;width:100%;height:100%}
+#thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}#thumbs button{padding:0;border-width:3px;border-radius:4px;overflow:hidden;min-height:0}#thumbs button[aria-pressed=true]{outline:4px solid var(--road)}#thumbs img{display:block;width:100%}
+#say{font-weight:600;min-height:1.6em}.pick input{position:absolute;opacity:0;width:1px;height:1px}
+</style>
+<section class="band" id="try"><div class="wrap two">
+  <div><h2>Try it on your own street</h2><p>Pick a test picture or use your own photo, taken through the windscreen in landscape. The network runs in your browser and the picture stays on your device.</p>
+  <div id="thumbs"></div><div class="bar"><label class="pick">Use my own photo<input id="file" type="file" accept="image/*"></label><button id="show">Hide the paint</button></div><p id="say" aria-live="polite"></p></div>
+  <div class="out"><canvas id="out" width="1164" height="874" role="img" aria-label="Street picture painted by the network"></canvas></div>
+</div></section>
+
+<style>
+.rows{display:grid;gap:14px}.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-weight:600}.r i{grid-column:1/-1;height:26px;background:#15181c14;position:relative}.r i b{position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--c)}
+.huge{font-size:clamp(64px,10vw,124px);font-weight:800;line-height:1;letter-spacing:-.04em}.dark{background:var(--ink);color:#fff}.dark .r i{background:#ffffff26}.red{background:var(--car);color:#fff}.red .r i{background:#ffffff40}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}.pair img{display:block;width:100%}figure{margin:0}figcaption{margin-top:8px}
+</style>
+<section class="band"><div class="wrap two"><div><h2>Why 88% can mean nothing</h2><p id="a1"></p><p>So I score every class on its own: of all the pixels that are a car or were painted as a car, how many match? That is called IoU, and 100% would be perfect.</p></div><div class="rows" id="lazy"></div></div></section>
+<section class="band dark"><div class="wrap two"><div><h2>And at night?</h2><p id="n1"></p></div><div class="rows" id="night"></div></div>
+<div class="wrap pair" id="nights" style="margin-top:34px"></div></section>
+<section class="band"><div class="wrap two"><div><h2>Fast enough for the road?</h2><p id="s1"></p></div><div class="rows" id="speed"></div></div></section>
+<section class="band red"><div class="wrap two"><div><h2>Where it fails</h2></div><p id="f1" style="margin-top:0"></p></div><div class="wrap pair" id="fails" style="margin-top:34px"></div></section>
+<section class="band"><div class="wrap two"><div><h2>This is only the first step</h2></div><div><p style="margin-top:0">A real self-driving system also has to know distances and speeds, plan a path, steer, brake and be right almost always. This model does none of that and must never control a car.</p><p>Training pictures: <a href="https://github.com/commaai/comma10k" style="color:var(--road)">comma10k</a> by comma.ai, MIT license. Test drive: <a href="https://github.com/commaai/comma2k19" style="color:var(--road)">comma2k19</a>, MIT license. It is an independent project, not connected to comma.ai or Tesla.</p></div></div></section>
+
+<script src="data.js"></script>
+<script src="ort.wasm.min.js"></script>
+<script>
+{
+const D=window.DATA,$=i=>document.getElementById(i),pc=v=>(v*100).toFixed(0)+'%',W=416,H=320;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// ---------------------------------------------------------------- the drive: camera picture above, painted picture below, in one film
+const film=$('film').getContext('2d'),v=document.createElement('video');v.src='drive.mp4';v.muted=v.loop=v.playsInline=true;v.preload='auto';
+let cut=45;const still=new Image();still.onload=()=>frame();still.src='drive_still.jpg';
+function frame(){const s=v.readyState>1?v:still,w=s.videoWidth||s.naturalWidth,h=(s.videoHeight||s.naturalHeight)/2;if(!w)return;const x=cut/100;
+  film.drawImage(s,0,0,w,h,0,0,1164,760);if(x<1)film.drawImage(s,w*x,h,w*(1-x),h,1164*x,0,1164*(1-x),760);
+  film.fillStyle='#fff';film.fillRect(1164*x-3,0,6,760);film.beginPath();film.arc(1164*x,380,26,0,7);film.fill();film.fillStyle='#1f5fe8';film.beginPath();film.moveTo(1164*x-15,380);film.lineTo(1164*x-5,371);film.lineTo(1164*x-5,389);film.moveTo(1164*x+15,380);film.lineTo(1164*x+5,371);film.lineTo(1164*x+5,389);film.fill();
+  const a=D.angles[Math.min(D.angles.length-1,Math.floor(v.currentTime*D.angle_fps))];$('hint').textContent=a==null?'':Math.abs(a)<.4?'Middle of the lane: straight ahead':`Middle of the lane: ${Math.abs(a).toFixed(1)}° ${a>0?'right':'left'}`}
+const loop=()=>{frame();if(!v.paused)requestAnimationFrame(loop)};
+v.onplay=()=>{$('play').textContent='Pause';loop()};v.onpause=()=>{$('play').textContent='Play';frame()};v.onloadeddata=frame;v.onseeked=frame;
+$('play').onclick=()=>v.paused?v.play().catch(()=>{}):v.pause();$('play').textContent='Play';if(!calm)v.play().catch(()=>{});
+$('cut').oninput=e=>{cut=+e.target.value;frame()};
+// ---------------------------------------------------------------- the network in the browser
+let net=null,job=0,paintOn=true,photo=null,layer=null;const out=$('out').getContext('2d');
+const COLOR=[[38,110,255,115],[255,214,0,242],[0,0,0,0],[255,72,40,153],[0,0,0,0]];
+function load(){return net||(net=(async()=>{ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=new URL('.',location.href).href;
+  const r=await fetch('model_int8.onnx');if(!r.ok)throw 0;const size=D.model_bytes,rd=r.body.getReader(),parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('say').textContent=`Loading the network: ${Math.min(99,Math.round(got/size*100))}%`}
+  return ort.InferenceSession.create(new Uint8Array(await new Blob(parts).arrayBuffer()),{executionProviders:['wasm']})})().catch(e=>{net=null;throw e}))}
+function show(){if(!photo)return;const c=$('out');out.fillStyle='#15181c';out.fillRect(0,0,c.width,c.height);out.drawImage(photo,0,0,c.width,c.height);if(layer&&paintOn){out.imageSmoothingQuality='high';out.drawImage(layer,0,0,c.width,c.height)}}
+async function run(img,label,ready){const me=++job;const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,R=1164/874,cw=w/h>R?h*R:w,ch=w/h>R?h:w/R;
+  photo=document.createElement('canvas');photo.width=1164;photo.height=874;photo.getContext('2d').drawImage(img,(w-cw)/2,(h-ch)/2,cw,ch,0,0,1164,874);layer=ready||null;show();
+  if(ready){$('say').textContent=label;return}
+  try{$('say').textContent='Loading the network…';const s=await load();if(me!==job)return;$('say').textContent='Painting…';await new Promise(r=>setTimeout(r,30));
+    const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(photo,0,0,W,H);const p=g.getImageData(0,0,W,H).data,x=new Float32Array(3*W*H);
+    for(let i=0,n=W*H;i<n;i++){x[i]=p[4*i];x[n+i]=p[4*i+1];x[2*n+i]=p[4*i+2]}
+    const t=performance.now(),o=(await s.run({image:new ort.Tensor('float32',x,[1,3,H,W])})).scores.data,ms=performance.now()-t;if(me!==job)return;
+    const im=g.createImageData(W,H),n=W*H,count=[0,0,0,0,0];for(let i=0;i<n;i++){let b=0;for(let k=1;k<5;k++)if(o[k*n+i]>o[b*n+i])b=k;count[b]++;im.data.set(COLOR[b],4*i)}
+    g.putImageData(im,0,0);layer=c;show();$('say').textContent=`${label} Road ${pc(count[0]/n)}, cars and people ${pc(count[3]/n)} of the picture, painted in ${(ms/1000).toFixed(1)} seconds on your device.`}
+  catch(e){if(me===job)$('say').textContent='The network could not start here. If you opened the page as a file, start it with "python -m http.server" as the README explains.'}}
+$('thumbs').innerHTML=D.samples.map((s,i)=>`<button data-i="${i}" aria-pressed="${!i}" aria-label="${s.label}"><img src="samples/${s.file}.jpg" alt=""></button>`).join('');
+const shot=(s,ready)=>{const a=new Image(),b=new Image();let k=ready?2:1;const go=()=>--k||run(a,s.label+'.',ready?b:null);a.onload=b.onload=go;a.src=`samples/${s.file}.jpg`;if(ready)b.src=`samples/${s.file}_paint.png`};
+const picked=i=>document.querySelectorAll('#thumbs button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+document.querySelectorAll('#thumbs button').forEach(b=>b.onclick=()=>{picked(+b.dataset.i);shot(D.samples[b.dataset.i])});
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{picked(-1);run(i,'Your photo.');URL.revokeObjectURL(u)};i.onerror=()=>$('say').textContent='This file is not a picture the browser can read.';i.src=u;e.target.value=''};
+$('show').onclick=()=>{paintOn=!paintOn;$('show').textContent=paintOn?'Hide the paint':'Show the paint';show()};
+shot(D.samples[0],true);
+// ---------------------------------------------------------------- numbers
+const S=D.scores,M=S.model,L=S.lazy,row=(n,x,c,t)=>`<div class="r"><span>${n}</span><span>${t||pc(x)}</span><i><b style="--w:${x*100}%;--c:${c}"></b></i></div>`,BL='#1f5fe8',YE='#ffd600',RE='#e23a14',GR='#9aa3ad';
+$('a1').textContent=`A lazy program that always paints the same picture, and never finds a single car or lane line, gets ${pc(L.accuracy)} of all pixels right. Most of a street picture is sky, trees and your own car.`;
+$('lazy').innerHTML=row('Lazy program: pixels right',L.accuracy,GR)+row('Lazy program: cars (IoU)',L.iou.car,GR)+row('My network: road (IoU)',M.iou.road,BL)+row('My network: cars and people (IoU)',M.iou.car,RE)+row('My network: lane lines (IoU)',M.iou['lane line'],YE);
+$('n1').textContent=`${S.night.pictures} of the 977 test pictures are very dark, most of them night drives. The road is still found almost as well. Cars suffer most, because at night often only their lights are visible.`;
+$('night').innerHTML=[['Road','road','#5b8dff'],['Lane lines','lane line',YE],['Cars and people','car','#ff5a35']].map(([n,k,c])=>row(n+', day',S.day.iou[k],c)+row(n+', night',S.night.iou[k],c)).join('');
+$('nights').innerHTML=D.nights.map(s=>`<figure><img src="samples/${s.file}_painted.jpg" alt=""><figcaption>${s.label}</figcaption></figure>`).join('');
+const V=Object.entries(D.speed).filter(([,x])=>x.fps),mx=Math.max(...V.map(([,x])=>x.fps));
+$('speed').innerHTML=V.map(([n,x],i)=>row(n,x.fps/mx,i===V.length-1?BL:GR,x.fps.toFixed(0)+' frames per second')).join('');
+const A=V[0][1],Z=V[V.length-1][1];$('s1').textContent=`A camera takes 20 pictures per second. I rewrote the finished network with smaller numbers, 8 bits instead of 32. It became ${(Z.fps/A.fps).toFixed(1)} times as fast and ${(D.speed.size_mb['PyTorch / ONNX']/D.speed.size_mb['8-bit']).toFixed(1)} times smaller, and the average score went from ${(A.mean_iou*100).toFixed(1)}% to ${(Z.mean_iou*100).toFixed(1)}%. Measured on two processor cores without a graphics card.`;
+$('f1').textContent=D.fail_text;$('fails').innerHTML=D.fails.map(s=>`<figure><img src="samples/${s.file}_painted.jpg" alt=""><figcaption>${s.label}</figcaption></figure>`).join('');
+}
+</script>
+</body>
+</html>

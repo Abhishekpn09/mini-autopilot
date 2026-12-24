@@ -1,0 +1,9 @@
+__pycache__/
+.venv/
+.idea/
+.DS_Store
+data/
+outputs/training_state.pt
+outputs/model.onnx
+*_painted.mp4
+*_painted.csv

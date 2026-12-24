@@ -1,0 +1,7 @@
+numpy
+opencv-python-headless
+onnxruntime
+onnx
+torch
+torchvision
+segmentation-models-pytorch

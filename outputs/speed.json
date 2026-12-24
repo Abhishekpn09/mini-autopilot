@@ -1,0 +1,43 @@
+{
+ "PyTorch": {
+  "ms": 139.4,
+  "fps": 7.2,
+  "mean_iou": 0.8149,
+  "iou": {
+   "road": 0.8961,
+   "lane line": 0.4225,
+   "background": 0.97,
+   "car": 0.8118,
+   "my car": 0.9743
+  }
+ },
+ "ONNX Runtime": {
+  "ms": 96.4,
+  "fps": 10.4,
+  "mean_iou": 0.8149,
+  "iou": {
+   "road": 0.8961,
+   "lane line": 0.4225,
+   "background": 0.97,
+   "car": 0.8118,
+   "my car": 0.9743
+  }
+ },
+ "ONNX Runtime, 8-bit": {
+  "ms": 33.0,
+  "fps": 30.3,
+  "mean_iou": 0.8125,
+  "iou": {
+   "road": 0.8943,
+   "lane line": 0.419,
+   "background": 0.9694,
+   "car": 0.8067,
+   "my car": 0.9733
+  }
+ },
+ "size_mb": {
+  "PyTorch / ONNX": 50.2,
+  "8-bit": 12.7
+ },
+ "computer": "2 processor cores, no graphics card"
+}
