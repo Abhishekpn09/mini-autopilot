@@ -63,14 +63,17 @@ Then open http://localhost:8000. (Opening the file directly doesn't work, becaus
 
 ### On your own video
 
-Film in landscape through the windscreen, camera level, from the passenger seat or a fixed holder. Never use a phone in your hand while driving. You also need [ffmpeg](https://ffmpeg.org) (Mac: `brew install ffmpeg`).
+Film in landscape through the windscreen, camera level, from the passenger seat or a fixed holder. Never use a phone in your hand while driving.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install numpy opencv-python-headless onnxruntime
-python drive.py my_drive.mp4       # writes my_drive_painted.mp4 and a table with the lane signal
+pip install numpy opencv-python-headless onnxruntime imageio-ffmpeg
+python drive.py example_drive.mp4              # try the example first: writes example_drive_painted.mp4
+python drive.py ~/Downloads/your_video.mp4     # then your own video, with its real file name
 ```
+
+The painted video lands next to the original, together with a table of the lane signal.
 
 ## How it works
 
@@ -98,9 +101,9 @@ flowchart LR
 
 ![Under the hood](images/under_the_hood.png)
 
-**Lane signal.** Two straight lines are fitted to the lane pixels left and right of the car and smoothed over time, because dashed lines come and go. Halfway between them is the middle of the lane, given as an angle.
+**Lane signal.** Two straight lines are fitted to the lane pixels left and right of the car and smoothed over time, because dashed lines come and go. When only a single dash is visible, the horizon helps to keep the direction right. Halfway between them is the middle of the lane, given as an angle.
 
-I compared this angle with the real steering wheel, which was recorded on the test drive. They tend to move together (correlation 0.39), but the road is almost straight and the wheel mostly stays within one degree. So this is a hint, not proof that it could steer.
+I compared this angle with the real steering wheel, which was recorded on the test drive. They tend to move together (correlation 0.62), but the road is almost straight and the wheel mostly stays within one degree. So this is a hint, not proof that it could steer.
 
 ## Where it fails
 
@@ -134,7 +137,7 @@ Your scores will differ slightly, because training on another computer is never 
 | `classes.py` | The five classes, their colors, and how pictures are painted |
 | `prepare.py`, `train.py`, `evaluate.py`, `export.py` | The four steps |
 | `model.py` | The network |
-| `drive.py` | Paints your own video |
+| `drive.py`, `example_drive.mp4` | Paints a video, and 10 seconds to try it with |
 | `samples.py`, `page_data.py` | Build the page material |
 | `outputs/` | Trained network, all scores, speed, training log |
 | `page/` | The interactive page with the 8-bit network |

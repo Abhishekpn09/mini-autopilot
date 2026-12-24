@@ -5,3 +5,4 @@ onnx
 torch
 torchvision
 segmentation-models-pytorch
+imageio-ffmpeg

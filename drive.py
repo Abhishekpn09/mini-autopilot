@@ -1,15 +1,16 @@
 """Step 5: run the model on a dashcam or phone video, frame by frame.
 
-    python drive.py my_drive.mp4                       writes my_drive_painted.mp4
-    python drive.py my_drive.mp4 --model outputs/model.onnx
+    python drive.py example_drive.mp4                  writes example_drive_painted.mp4
+    python drive.py ~/Downloads/your_video.mp4         your own video
 
 Film in landscape, camera level, near the middle of the windscreen.
 """
 import argparse
 import csv
-import json
 import math
+import shutil
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -33,6 +34,7 @@ class Lane:
     """
     LOOK = 0.62                          # how far ahead: this height in the picture
     ROWS = (0.53, 0.76)
+    HORIZON = 0.45                       # straight lane lines meet about here, in the middle of the picture
 
     def __init__(self, fps):
         self.keep = math.exp(-1 / (0.4 * fps))
@@ -58,6 +60,10 @@ class Lane:
                 near = (x * side > 12 + 1.0 * ys) & (x * side < 62 + 2.3 * ys)
             if near.sum() >= 12:
                 a, b = ys[near].astype(float), xs[near].astype(float)
+                # A single dash says little about the direction, so the horizon counts as extra points on the line.
+                extra = len(a) // 2
+                a = np.append(a, np.full(extra, (self.HORIZON - self.LOOK) * H))
+                b = np.append(b, np.full(extra, 0.5 * W))
                 self.sums[side] += (1 - self.keep) * np.array([[len(a), a.sum(), (a * a).sum()], [b.sum(), (a * b).sum(), 0]])
                 self.age[side] = 0
             (n, sy, syy), (sx, sxy, _) = self.sums[side]
@@ -80,6 +86,17 @@ def crop(w, h):
     return 0, (h - ch) // 2, w, ch
 
 
+def find_ffmpeg():
+    """The program that writes the finished video: the installed one, or the one that comes with imageio-ffmpeg."""
+    if shutil.which("ffmpeg"):
+        return "ffmpeg"
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except (ImportError, RuntimeError):
+        sys.exit("One part is missing. Please run:   pip install imageio-ffmpeg")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("video")
@@ -89,15 +106,20 @@ def main():
     p.add_argument("--seconds", type=float, default=1e9)
     p.add_argument("--cores", type=int, default=2)
     args = p.parse_args()
+    if not Path(args.video).is_file():
+        sys.exit(f"There is no file {args.video}\nCheck the name, or try the example:   python drive.py example_drive.mp4")
+    ffmpeg = find_ffmpeg()
     o = ort.SessionOptions()
     o.intra_op_num_threads = args.cores
     net = ort.InferenceSession(args.model, o, providers=["CPUExecutionProvider"])
     film = cv2.VideoCapture(args.video)
+    if not film.isOpened() or film.get(3) < 1:
+        sys.exit(f"{args.video} can't be read as a video. Try an .mp4 or .mov file.")
     fps = args.fps or film.get(cv2.CAP_PROP_FPS) or 30
     w, h = int(film.get(3)), int(film.get(4))
     x0, y0, cw, ch = crop(w, h)
     out = args.out or str(Path(args.video).with_suffix("")) + "_painted.mp4"
-    writer = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}",
+    writer = subprocess.Popen([ffmpeg, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}",
                                "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt",
                                "yuv420p", "-vf", "crop=trunc(iw/2)*2:trunc(ih/2)*2", out], stdin=subprocess.PIPE)
     lane, rows, clock = Lane(fps), [], dict(prepare=0.0, model=0.0, paint=0.0)
@@ -133,11 +155,13 @@ def main():
         n += 1
     writer.stdin.close()
     writer.wait()
+    if not n:
+        sys.exit("The video has no pictures.")
     with open(Path(out).with_suffix(".csv"), "w", newline="") as f:
         csv.writer(f).writerows([["frame", "second", "lane_middle_degrees", "road", "lane_line", "car"], *rows])
     ms = {k: round(1000 * v / n, 1) for k, v in clock.items()}
-    print(json.dumps({"frames": n, "ms_per_frame": ms, "fps": round(1000 / sum(ms.values()), 1),
-                      "seconds_with_lane": round(sum(r[2] != "" for r in rows) / fps, 1), "out": out}))
+    print(f"Done: {n} pictures at {1000 / sum(ms.values()):.1f} per second (prepare {ms['prepare']}, network {ms['model']}, "
+          f"paint {ms['paint']} milliseconds each)\nYour painted video: {out}")
 
 
 if __name__ == "__main__":
